@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>R - AI Chat</title>
+<style>
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100dvh; height: 100dvh; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #f5f5f7;
+  background:
+    radial-gradient(circle at 15% 20%, #6d3cf0 0%, transparent 40%),
+    radial-gradient(circle at 85% 25%, #0ea5e9 0%, transparent 38%),
+    radial-gradient(circle at 60% 90%, #f472b6 0%, transparent 42%),
+    #0b0b14;
+  background-attachment: fixed;
+}
+.glass {
+  background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.01));
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgba(255,255,255,.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.15), 0 8px 32px rgba(0,0,0,.18);
+  border-radius: 24px;
+}
+.hide { display: none !important; }
+.app { display: flex; height: 100%; padding: 12px; gap: 12px; }
+.side { width: 270px; display: flex; flex-direction: column; padding: 14px; gap: 10px; min-height: 0; }
+.brand { font-size: 22px; font-weight: 700; letter-spacing: .5px; padding: 4px 6px 8px; }
+.brand span { background: linear-gradient(90deg,#c4b5fd,#7dd3fc,#f9a8d4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; cursor: pointer; font-size: 14px; background: rgba(255,255,255,.04); border: 1px solid transparent; }
+.item:hover { background: rgba(255,255,255,.1); }
+.item.on { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.22); }
+.item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.x { background: none; border: 0; color: #fff; opacity: .5; cursor: pointer; font-size: 13px; }
+.x:hover { opacity: 1; }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; gap: 8px; }
+.menu { display: none; }
+.msgs { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.bubble { max-width: min(78%, 720px); padding: 12px 16px; border-radius: 20px; line-height: 1.55; word-wrap: break-word; overflow-wrap: anywhere; }
+.bubble.me { align-self: flex-end; background: linear-gradient(135deg, rgba(124,92,255,.55), rgba(56,189,248,.45)); border: 1px solid rgba(255,255,255,.2); }
+.bubble.ai { align-self: flex-start; border-radius: 22px; }
+.empty { margin: auto; text-align: center; opacity: .8; font-size: 18px; }
+.code { margin: 10px 0; border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.12); }
+.code-h { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; font-size: 12px; background: rgba(255,255,255,.07); }
+.copy { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 10px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.copy:active { transform: scale(.96); }
+pre { margin: 0; padding: 12px; overflow: auto; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+.bubble code:not(pre code) { background: rgba(255,255,255,.14); padding: 1px 6px; border-radius: 6px; }
+.inbar { margin: 12px 16px 16px; padding: 10px; display: flex; gap: 8px; align-items: flex-end; }
+textarea { flex: 1; background: transparent; border: 0; color: inherit; resize: none; outline: none; font: inherit; font-size: 15px; max-height: 150px; padding: 8px; }
+textarea::placeholder { color: rgba(255,255,255,.5); }
+.btn { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); color: #fff; border-radius: 14px; padding: 9px 14px; cursor: pointer; font: inherit; font-size: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.btn.primary { background: linear-gradient(135deg, rgba(124,92,255,.8), rgba(56,189,248,.7)); font-weight: 600; }
+.btn:active { transform: scale(.97); }
+.auth { margin: auto; width: min(380px, 92vw); padding: 30px 26px; display: flex; flex-direction: column; gap: 14px; }
+.auth h1 { margin: 0; text-align: center; font-size: 30px; }
+.auth p { margin: 0; text-align: center; opacity: .7; font-size: 14px; }
+.field { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 13px 14px; color: #fff; font: inherit; font-size: 15px; outline: none; }
+.field::placeholder { color: rgba(255,255,255,.5); }
+.row { display: flex; gap: 8px; }
+.row .btn { flex: 1; }
+.err { color: #fda4af; font-size: 13px; min-height: 16px; text-align: center; }
+.media { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.media img, .media video { max-width: 100%; max-height: 260px; border-radius: 14px; display: block; }
+.prev { display: flex; gap: 8px; padding: 0 16px; flex-wrap: wrap; }
+.pthumb { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+.pthumb img { width: 100%; height: 100%; object-fit: cover; }
+.pthumb button { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: 11px; }
+@media (max-width: 760px) {
+  .menu { display: inline-flex; }
+  .side { position: fixed; top: 12px; bottom: 12px; left: 12px; z-index: 10; transform: translateX(-120%); transition: transform .3s ease; }
+  .side.open { transform: none; }
+  .bubble { max-width: 92%; }
+}
+</style>
+</head>
+<body>
+
+<div class="app hide" id="app">
+  <aside class="side glass" id="side">
+    <div class="brand"><span>R</span> AI</div>
+    <button class="btn primary" onclick="newChat()">+ Chat baru</button>
+    <div class="list" id="list"></div>
+    <button class="btn" onclick="setKey()">⚙ API key</button>
+    <button class="btn" onclick="logout()">Keluar (<span id="uname"></span>)</button>
+  </aside>
+  <main class="main glass">
+    <div class="top">
+      <button class="btn menu" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
+      <strong>R</strong>
+      <span style="width:40px"></span>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="prev" id="prev"></div>
+    <div class="inbar glass">
+      <button class="btn" onclick="$('file').click()" title="Kirim foto/video">📎</button>
+      <input type="file" id="file" accept="image/*,video/*" multiple hidden onchange="attach(this)">
+      <textarea id="inp" rows="1" placeholder="Tulis pesan ke R..." onkeydown="onKey(event)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="btn primary" onclick="send()">Kirim</button>
+    </div>
+  </main>
+</div>
+
+<div class="auth glass" id="auth">
+  <h1>R</h1>
+  <p>Masuk atau buat akun untuk menyimpan chatmu</p>
+  <input class="field" id="au" placeholder="Username (huruf, angka, _)" autocomplete="username">
+  <input class="field" id="ap" type="password" placeholder="Password (min. 6 karakter)" autocomplete="current-password" onkeydown="if(event.key==='Enter')doAuth('masuk')">
+  <div class="row">
+    <button class="btn" onclick="doAuth('masuk')">Masuk</button>
+    <button class="btn primary" onclick="doAuth('daftar')">Daftar</button>
+  </div>
+  <div class="err" id="err"></div>
+</div>
+
+<script>
+const MODEL = 'claude-haiku-5-5';
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- Markdown ringan + blok kode dengan tombol salin ----------
+function inline(s) {
+  return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+}
+function md(t) {
+  let out = '', last = 0, m;
+  const re = /```(\w*)\n?([\s\S]*?)```/g;
+  while ((m = re.exec(t))) {
+    out += inline(t.slice(last, m.index));
+    out += `<div class="code"><div class="code-h"><span>${esc(m[1] || 'kode')}</span><button class="copy" onclick="copyCode(this)">Salin</button></div><pre><code>${esc(m[2].replace(/\n$/, ''))}</code></pre></div>`;
+    last = re.lastIndex;
+  }
+  return out + inline(t.slice(last));
+}
+function copyCode(btn) {
+  const text = btn.closest('.code').querySelector('code').textContent;
+  const done = () => { btn.textContent = 'Tersalin ✓'; setTimeout(() => btn.textContent = 'Salin', 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {}
+  ta.remove();
+}
+
+// ---------- Akun (tersimpan di browser ini) ----------
+async function hash(p) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p));
+  return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function doAuth(mode) {
+  const u = $('au').value.trim().toLowerCase(), p = $('ap').value;
+  $('err').textContent = '';
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) return $('err').textContent = 'Username 3-20 karakter (huruf, angka, _)';
+  if (p.length < 6) return $('err').textContent = 'Password minimal 6 karakter';
+  const users = JSON.parse(localStorage.getItem('r_users') || '{}');
+  const h = await hash(p);
+  if (mode === 'daftar') {
+    if (users[u]) return $('err').textContent = 'Username sudah dipakai';
+    users[u] = { h, at: Date.now() };
+    localStorage.setItem('r_users', JSON.stringify(users));
+  } else if (!users[u] || users[u].h !== h) {
+    return $('err').textContent = 'Username atau password salah';
+  }
+  enterApp(u);
+}
+function logout() { localStorage.removeItem('r_session'); location.reload(); }
+
+// ---------- Chat ----------
+let user = null, chats = [], cur = null, busy = false;
+let pending = [];
+
+function enterApp(u) {
+  user = u;
+  localStorage.setItem('r_session', u);
+  chats = JSON.parse(localStorage.getItem('r_chats_' + u) || '[]');
+  if (!chats.length) chats.push({ id: Date.now().toString(36), title: 'Chat baru', messages: [] });
+  cur = chats[0].id;
+  $('auth').classList.add('hide');
+  $('app').classList.remove('hide');
+  $('uname').textContent = u;
+  renderAll();
+}
+function save() {
+  try { localStorage.setItem('r_chats_' + user, JSON.stringify(chats)); }
+  catch (e) { alert('Penyimpanan browser penuh. Hapus chat lama atau kirim file yang lebih kecil.'); }
+}
+function active() { return chats.find(c => c.id === cur); }
+function newChat() {
+  const c = { id: Date.now().toString(36), title: 'Chat baru', messages: [] };
+  chats.unshift(c); cur = c.id; save(); renderAll(); closeSide();
+}
+function pick(id) { cur = id; renderAll(); closeSide(); }
+function del(id) {
+  chats = chats.filter(c => c.id !== id);
+  if (!chats.length) chats.push({ id: Date.now().toString(36), title: 'Chat baru', messages: [] });
+  cur = chats[0].id; save(); renderAll();
+}
+function closeSide() { $('side').classList.remove('open'); }
+function renderAll() { renderList(); renderMsgs(); }
+function mediaHtml(m) {
+  if (!m.media || !m.media.length) return '';
+  return '<div class="media">' + m.media.map(f => f.type.startsWith('video') ? '<video src="' + f.url + '" controls playsinline></video>' : '<img src="' + f.url + '">').join('') + '</div>';
+}
+function renderList() {
+  $('list').innerHTML = chats.map(c =>
+    `<div class="item ${c.id === cur ? 'on' : ''}" onclick="pick('${c.id}')"><span>${esc(c.title)}</span><button class="x" onclick="event.stopPropagation();del('${c.id}')">✕</button></div>`
+  ).join('');
+}
+function renderMsgs() {
+  const c = active(), box = $('msgs');
+  if (!c.messages.length) { box.innerHTML = '<div class="empty">Halo 👋 Aku R. Mau tanya apa hari ini?</div>'; return; }
+  box.innerHTML = c.messages.map(m =>
+    `<div class="bubble ${m.role === 'user' ? 'me' : 'ai glass'}">${mediaHtml(m)}${m.role === 'user' ? inline(m.content) : md(m.content)}</div>`
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function onKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }
+
+function attach(input) {
+  [...input.files].forEach(f => {
+    const maxMB = f.type.startsWith('video') ? 4 : 3;
+    if (f.size > maxMB * 1024 * 1024) { alert(f.name + ' terlalu besar (maks ' + maxMB + ' MB)'); return; }
+    const r = new FileReader();
+    r.onload = () => { pending.push({ type: f.type, url: r.result }); showPrev(); };
+    r.readAsDataURL(f);
+  });
+  input.value = '';
+}
+function showPrev() {
+  $('prev').innerHTML = pending.map((f, i) =>
+    '<div class="pthumb">' + (f.type.startsWith('video') ? '🎬' : '<img src="' + f.url + '">') +
+    '<button onclick="pending.splice(' + i + ',1);showPrev()">✕</button></div>'
+  ).join('');
+}
+
+async function send() {
+  const t = $('inp').value.trim();
+  if ((!t && !pending.length) || busy) return;
+  const media = pending; pending = []; $('prev').innerHTML = '';
+  $('inp').value = ''; $('inp').style.height = 'auto';
+  const c = active();
+  c.messages.push({ role: 'user', content: t, media });
+  if (c.title === 'Chat baru') c.title = (t || 'Foto/video').slice(0, 30);
+  save(); renderAll();
+  busy = true;
+  $('msgs').insertAdjacentHTML('beforeend', '<div class="bubble ai glass" id="typing">…</div>');
+  let reply;
+  try { reply = await ai(c.messages); }
+  catch (e) { reply = '⚠️ Gagal: ' + e.message; }
+  c.messages.push({ role: 'assistant', content: reply });
+  busy = false; save(); renderAll();
+}
+
+// ---------- Otak AI ----------
+function toApi(m) {
+  const media = m.media || [];
+  const imgs = media.filter(f => f.type.startsWith('image'));
+  const vids = media.filter(f => f.type.startsWith('video'));
+  if (!imgs.length && !vids.length) return { role: m.role, content: m.content };
+  const parts = imgs.map(f => ({ type: 'image', source: { type: 'base64', media_type: f.type, data: f.url.split(',')[1] } }));
+  const note = vids.length ? '\n[Pengguna mengirim ' + vids.length + ' video, AI tidak bisa menontonnya]' : '';
+  parts.push({ type: 'text', text: (m.content || 'Tolong lihat gambar ini') + note });
+  return { role: m.role, content: parts };
+}
+async function ai(messages) {
+  const key = localStorage.getItem('r_apikey');
+  if (!key) return demo(messages[messages.length - 1].content);
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, messages: messages.map(toApi) })
+  });
+  if (!r.ok) throw new Error('API error ' + r.status + ' (cek API key)');
+  const j = await r.json();
+  return j.content.map(b => b.text || '').join('');
+}
+function demo(q) {
+  if (/html/i.test(q)) return ['Ini contoh HTML. Pakai tombol **Salin** di pojok kanan atas untuk menyalin kodenya:', '', '```html', '<!DOCTYPE html>', '<html lang="id">', '<body><h1>Halo dari R</h1></body>', '</html>', '```'].join('\n');
+  return 'Ini balasan **demo** karena belum ada API key. Isi lewat tombol ⚙ API key untuk ngobrol sungguhan.\n\nKamu tadi nanya: ' + q +
+    '\n\n```js\nconsole.log("Halo dari R!");\n```';
+}
+function setKey() {
+  const k = prompt('Masukkan API key Anthropic (kosongkan untuk mode demo):', localStorage.getItem('r_apikey') || '');
+  if (k === null) return;
+  k.trim() ? localStorage.setItem('r_apikey', k.trim()) : localStorage.removeItem('r_apikey');
+}
+
+// ---------- Start ----------
+const saved = localStorage.getItem('r_session');
+if (saved) enterApp(saved);
+</script>
+</body>
+</html>
